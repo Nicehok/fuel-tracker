@@ -447,7 +447,7 @@ const initialFormState = {
   station: STATIONS[0],
   fuelType: FUEL_TYPES[0],
   pricePerLiter: '',
-  liters: '',
+  totalCost: '',
   odometer: '',
   notes: '',
   receiptImage: ''
@@ -745,14 +745,14 @@ export default function App() {
 
     const prevOdo = candidateLogs.length > 0 ? Number(candidateLogs[0].odometer) : null;
     const currentOdo = parseFloat(formData.odometer);
-    const liters = parseFloat(formData.liters);
+    const totalCost = parseFloat(formData.totalCost);
     const price = parseFloat(formData.pricePerLiter);
-    const totalCost = !isNaN(price) && !isNaN(liters) ? price * liters : 0;
+    const liters = !isNaN(price) && price > 0 && !isNaN(totalCost) && totalCost > 0 ? totalCost / price : 0;
 
     if (prevOdo && !isNaN(currentOdo) && currentOdo > prevOdo) {
       const distance = currentOdo - prevOdo;
-      const kmPerLiter = !isNaN(liters) && liters > 0 ? distance / liters : null;
-      const costPerKm = totalCost > 0 ? totalCost / distance : null;
+      const kmPerLiter = liters > 0 ? distance / liters : null;
+      const costPerKm = !isNaN(totalCost) && totalCost > 0 ? totalCost / distance : null;
       return { prevOdo, distance, kmPerLiter, costPerKm };
     }
 
@@ -1165,9 +1165,9 @@ export default function App() {
     if (!formData.fuelType) errors.fuelType = 'กรุณาเลือกประเภทน้ำมัน';
 
     const price = parseFloat(formData.pricePerLiter);
-    const liters = parseFloat(formData.liters);
+    const totalCost = parseFloat(formData.totalCost);
     if (isNaN(price) || price <= 0) errors.pricePerLiter = 'กรุณากรอกราคาน้ำมันมากกว่า 0';
-    if (isNaN(liters) || liters <= 0) errors.liters = 'กรุณากรอกจำนวนลิตรมากกว่า 0';
+    if (isNaN(totalCost) || totalCost <= 0) errors.totalCost = 'กรุณากรอกยอดเงินที่จ่ายมากกว่า 0';
     if (formData.odometer !== '' && (isNaN(parseFloat(formData.odometer)) || parseFloat(formData.odometer) < 0)) {
       errors.odometer = 'เลขไมล์ต้องไม่ติดลบ';
     }
@@ -1195,8 +1195,8 @@ export default function App() {
     }
 
     const price = Math.round(parseFloat(formData.pricePerLiter) * 100) / 100;
-    const liters = Math.round(parseFloat(formData.liters) * 1000) / 1000;
-    const totalCost = Math.round(price * liters * 100) / 100;
+    const totalCost = Math.round(parseFloat(formData.totalCost) * 100) / 100;
+    const liters = Math.round((totalCost / price) * 1000) / 1000;
     const odometer = formData.odometer === '' ? 0 : parseFloat(formData.odometer);
 
     if (!editingId) {
@@ -1279,7 +1279,7 @@ export default function App() {
       station: record.station || STATIONS[0],
       fuelType: record.fuelType || FUEL_TYPES[0],
       pricePerLiter: String(record.pricePerLiter || ''),
-      liters: String(record.liters || ''),
+      totalCost: String(record.totalCost || ''),
       odometer: record.odometer ? String(record.odometer) : '',
       notes: record.notes || '',
       receiptImage: record.receiptImage || ''
@@ -1422,12 +1422,12 @@ export default function App() {
     }
   };
 
-  const calculatedTotalCost = useMemo(() => {
+  const calculatedLiters = useMemo(() => {
     const p = parseFloat(formData.pricePerLiter);
-    const l = parseFloat(formData.liters);
-    if (isNaN(p) || isNaN(l) || p <= 0 || l <= 0) return 0;
-    return Math.round(p * l * 100) / 100;
-  }, [formData.pricePerLiter, formData.liters]);
+    const c = parseFloat(formData.totalCost);
+    if (isNaN(p) || isNaN(c) || p <= 0 || c <= 0) return 0;
+    return Math.round((c / p) * 1000) / 1000;
+  }, [formData.pricePerLiter, formData.totalCost]);
 
   const navItems = [
     { id: 'dashboard', label: 'ภาพรวม', icon: LayoutDashboard },
@@ -2016,7 +2016,7 @@ export default function App() {
                     min="0"
                     value={formData.pricePerLiter}
                     onChange={(e) => setFormData((prev) => ({ ...prev, pricePerLiter: e.target.value }))}
-                    placeholder="เช่น 35.85"
+                    placeholder="เช่น 37.93"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                     required
                   />
@@ -2025,23 +2025,24 @@ export default function App() {
                   )}
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">จำนวนลิตร *</label>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">ยอดเงินที่จ่าย (บาท) *</label>
                   <input
                     type="number"
-                    step="0.001"
+                    step="0.01"
                     min="0"
-                    value={formData.liters}
-                    onChange={(e) => setFormData((prev) => ({ ...prev, liters: e.target.value }))}
-                    placeholder="เช่น 25.50"
+                    value={formData.totalCost}
+                    onChange={(e) => setFormData((prev) => ({ ...prev, totalCost: e.target.value }))}
+                    placeholder="เช่น 100, 500, 1000"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                     required
                   />
-                  {formErrors.liters && <p className="text-xs text-rose-600 mt-1">{formErrors.liters}</p>}
+                  {formErrors.totalCost && <p className="text-xs text-rose-600 mt-1">{formErrors.totalCost}</p>}
                 </div>
                 <div className="bg-slate-900 text-white rounded-xl p-3 flex flex-col justify-center">
-                  <span className="text-[11px] text-slate-400">ยอดเงินรวม (คำนวณอัตโนมัติ)</span>
+                  <span className="text-[11px] text-slate-400">จำนวนลิตร (คำนวณอัตโนมัติ)</span>
                   <span className="text-xl font-bold text-blue-400 mt-0.5">
-                    ฿{formatCurrency(calculatedTotalCost)}
+                    {formatNumber(calculatedLiters, 3)}{' '}
+                    <span className="text-sm font-normal text-slate-300">ลิตร</span>
                   </span>
                 </div>
               </div>
