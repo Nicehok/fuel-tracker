@@ -1,0 +1,10 @@
+{
+  "name": "Fuel Tracker - บันทึกการเติมน้ำมัน",
+  "short_name": "Fuel Tracker",
+  "description": "ระบบจดบันทึกและวิเคราะห์ค่าใช้จ่ายน้ำมันรถยนต์และรถจักรยานยนต์",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "orientation": "portrait-primary"
+}
